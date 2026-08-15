@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Passagem de Turno — Geradores Vale</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#F2F4F2;--surface:#FFF;--surface2:#F0F5F0;--border:#D0DDD0;
+  --vale:#00770A;--vale2:#005F08;--txt:#1C1C1C;--txt2:#4A4A4A;--txt3:#888;
+  --on:#00770A;--off:#D0021B;--hdr-bg:#00770A;--hdr-txt:#FFF;
+  --shadow:0 1px 4px rgba(0,0,0,.1);
+}
+[data-theme="dark"]{
+  --bg:#0E160E;--surface:#172017;--surface2:#1E2A1E;--border:#2A3D2A;
+  --vale:#33CC44;--vale2:#00AA15;--txt:#E6F4E6;--txt2:#9ABF9A;--txt3:#5A845A;
+  --on:#33CC44;--off:#FF5555;--hdr-bg:#0A140A;--hdr-txt:#33CC44;
+  --shadow:0 1px 6px rgba(0,0,0,.5);
+}
+
+body{font-family:'Open Sans',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+.app{max-width:480px;margin:0 auto;padding-bottom:80px}
+
+/* HEADER */
+.hdr{background:var(--hdr-bg);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.hdr-title{color:var(--hdr-txt);font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;line-height:1.3}
+.theme-btn{background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.35);color:var(--hdr-txt);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Open Sans',sans-serif;white-space:nowrap;flex-shrink:0;margin-left:10px}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin:10px 10px 0;overflow:hidden;box-shadow:var(--shadow)}
+.card-title{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--vale);padding:10px 14px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+
+/* CAMPOS */
+.field{padding:10px 14px 2px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:5px}
+.field input[type=text],.field input[type=date],.field textarea{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--txt);font-size:14px;padding:9px 12px;outline:none;font-family:'Open Sans',sans-serif;transition:border-color .2s}
+.field input:focus,.field textarea:focus{border-color:var(--vale)}
+.field:last-child{padding-bottom:12px}
+[data-theme="dark"] input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.7) sepia(1) hue-rotate(90deg)}
+
+/* PLATAFORMA */
+.plat-row{display:flex;gap:20px;padding:10px 14px 12px}
+.ck{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:14px;font-weight:600}
+.ck input{width:17px;height:17px;accent-color:var(--vale);cursor:pointer}
+
+/* QC BLOCK */
+.qc-block{padding:10px 14px 12px;border-bottom:1px solid var(--border)}
+.qc-block:last-of-type{border-bottom:none}
+
+/* Header do QC com horímetro */
+.qc-header-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:nowrap}
+.qc-label{font-size:13px;font-weight:700;letter-spacing:1px;color:var(--vale);text-transform:uppercase;white-space:nowrap}
+.hor-tag{background:var(--txt2);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap;flex-shrink:0}
+[data-theme="dark"] .hor-tag{background:var(--txt3)}
+/* Dois horímetros lado a lado */
+.hor-pair{display:flex;gap:6px;flex:1;min-width:0}
+.hor-field{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}
+.hor-field span{font-size:10px;font-weight:700;color:var(--txt3);letter-spacing:.5px}
+.hor-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--txt);font-size:13px;padding:6px 8px;outline:none;font-family:'Open Sans',sans-serif;min-width:0}
+.hor-input:focus{border-color:var(--vale)}
+
+/* GEN ROW */
+.gen-row{display:flex;align-items:center;margin-bottom:7px;gap:8px}
+.gen-name{font-size:13px;font-weight:600;color:var(--txt2);width:88px;flex-shrink:0}
+
+/* SELETOR 4 ESTADOS */
+.sel4{display:flex;border-radius:7px;overflow:hidden;border:1.5px solid var(--border);flex:1}
+.sel4 button{flex:1;padding:7px 2px;border:none;cursor:pointer;font-family:'Open Sans',sans-serif;font-size:10px;font-weight:700;background:var(--surface2);color:var(--txt3);transition:background .15s,color .15s;white-space:nowrap;line-height:1.2}
+.sel4 button:not(:last-child){border-right:1px solid var(--border)}
+.sel4 button.a-on{background:#00770A;color:#fff}
+.sel4 button.a-sb{background:#888;color:#fff}
+.sel4 button.a-no{background:#D0021B;color:#fff}
+.sel4 button.a-of{background:#E07800;color:#fff}
+
+.obs-row{margin-top:4px}
+.obs-row label{font-size:11px;color:var(--txt3);display:block;margin-bottom:3px}
+.obs-row input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:6px;color:var(--txt);font-size:13px;padding:7px 10px;outline:none;font-family:'Open Sans',sans-serif}
+.obs-row input:focus{border-color:var(--vale)}
+
+/* GERADOR DA VIAGEM */
+.gen-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 12px}
+.gck{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;padding:9px 10px}
+.gck input{width:16px;height:16px;accent-color:var(--vale);cursor:pointer;flex-shrink:0}
+
+/* PRESSÃO */
+.pres-q{font-size:13px;color:var(--txt2);padding:8px 14px 4px;line-height:1.5}
+.pres-q strong{color:var(--txt)}
+.pres-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 14px 12px}
+.pf label{font-size:12px;font-weight:600;color:var(--txt2);display:block;margin-bottom:4px}
+.pf input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--txt);font-size:14px;padding:8px 10px;outline:none;font-family:'Open Sans',sans-serif}
+.pf input:focus{border-color:var(--vale)}
+
+/* FOTOS */
+.foto-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px 0}
+.fbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 8px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;cursor:pointer;font-family:'Open Sans',sans-serif;font-size:13px;font-weight:700;color:var(--txt2);text-align:center;user-select:none;transition:border-color .15s,background .15s}
+.fbtn:active{background:#E8F4E8;border-color:var(--vale)}
+.ficon{font-size:28px;line-height:1}
+.fsub{font-size:10px;color:var(--txt3);font-weight:400}
+
+.fcnt{display:none;align-items:center;font-size:12px;color:var(--txt3);padding:8px 14px 0}
+.fcnt b{color:var(--vale);margin-right:3px}
+.fcnt .clr{margin-left:auto;background:none;border:none;color:var(--off);font-size:12px;cursor:pointer;font-family:'Open Sans',sans-serif;font-weight:600}
+
+/* Grid de fotos GRANDE — 1 coluna, largura total */
+.fgrid-wrap{padding:8px 14px 12px}
+.foto-lista{display:flex;flex-direction:column;gap:10px}
+.foto-item{position:relative;width:100%;border-radius:10px;overflow:hidden;border:2px solid var(--border)}
+.foto-item img{width:100%;display:block;max-height:260px;object-fit:cover}
+.foto-item .xb{position:absolute;top:6px;right:6px;width:28px;height:28px;background:rgba(208,2,27,.88);border:none;border-radius:50%;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700}
+.foto-item .nb{position:absolute;bottom:6px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px}
+
+.femp{text-align:center;padding:20px 0 12px;color:var(--txt3);font-size:12px}
+.femp .ei{font-size:32px;opacity:.35;margin-bottom:5px}
+
+/* BOTÃO ENVIAR */
+.bwa{display:flex;align-items:center;justify-content:center;gap:10px;background:#25D366;color:#fff;font-family:'Open Sans',sans-serif;font-size:15px;font-weight:700;letter-spacing:.8px;border:none;border-radius:10px;padding:16px;margin:10px 10px 0;cursor:pointer;width:calc(100% - 20px);box-shadow:0 3px 14px rgba(37,211,102,.3);transition:transform .1s,opacity .1s}
+.bwa:active{transform:scale(.97);opacity:.9}
+.bwa svg{width:22px;height:22px;fill:#fff;flex-shrink:0}
+.bwa.loading{opacity:.6;pointer-events:none}
+
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.96);flex-direction:column;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal img{max-width:96vw;max-height:80vh;object-fit:contain;border-radius:8px}
+.modal .mc{position:absolute;top:14px;right:18px;background:none;border:none;color:#fff;font-size:36px;cursor:pointer}
+.modal .mn{display:flex;gap:18px;margin-top:14px}
+.modal .mn button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:22px;padding:6px 22px;border-radius:6px;cursor:pointer}
+.modal .mi{color:rgba(255,255,255,.5);font-size:12px;margin-top:8px}
+
+/* LOADING */
+.ld{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font-size:14px;font-weight:600}
+.ld.show{display:flex}
+.sp{width:44px;height:44px;border:3px solid rgba(255,255,255,.2);border-top-color:#00770A;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#111;border:1px solid #00770A;color:#fff;padding:10px 22px;border-radius:9px;font-size:13px;font-weight:600;z-index:99999;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center;max-width:88vw;white-space:pre-line}
+.toast.show{opacity:1}
+
+/* ══ CARD CAPTURA — sempre branco ══ */
+#card{position:fixed;top:0;left:-2000px;width:480px;background:#fff;font-family:'Open Sans',sans-serif;color:#1C1C1C;padding-bottom:24px}
+.ch{background:#00770A;padding:15px 20px;color:#fff;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-align:center}
+.ch-sub{background:#005F08;padding:5px 20px;text-align:center;color:rgba(255,255,255,.85);font-size:11px;letter-spacing:1px}
+.cb{padding:12px 18px 0}
+.crow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #EEE;font-size:13px}
+.crow .cl{color:#888;font-size:12px}.crow .cv{font-weight:700}
+.cdiv{height:1px;background:#D0DDD0;margin:10px 0}
+.cqt{background:#EEF4EE;border-left:4px solid #00770A;padding:4px 10px;color:#005F08;font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;margin-top:6px;display:flex;justify-content:space-between;align-items:center}
+.cqt-hor{font-size:11px;color:#555;font-weight:600}
+.cqt-warn{background:#FFF3E0;border-left:4px solid #E07800;padding:4px 10px;color:#B36A00;font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;margin-top:4px}
+.cgr{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:3px 6px;margin-bottom:2px}
+.con{color:#00770A;font-weight:700;background:#E8F4E8;padding:2px 9px;border-radius:4px;font-size:11px}
+.coff{color:#D0021B;font-weight:700;background:#FDE8E8;padding:2px 9px;border-radius:4px;font-size:11px}
+.csb{color:#555;font-weight:700;background:#E8E8E8;padding:2px 9px;border-radius:4px;font-size:11px}
+.cof2{color:#B36A00;font-weight:700;background:#FEF3E2;padding:2px 9px;border-radius:4px;font-size:11px}
+.cobs{font-size:11px;color:#888;padding:0 6px 8px;font-style:italic}
+.csec{background:#1A4D8F;color:#fff;text-align:center;font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;padding:7px 0;margin:10px 0 8px;border-radius:4px}
+.clig{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 18px 8px}
+.ctag{background:#E8F4E8;color:#005F08;border:1px solid #C8DCC8;border-radius:4px;padding:3px 10px;font-size:12px;font-weight:700}
+/* Fotos no card: largura total, empilhadas */
+.cft{text-align:center;font-size:11px;color:#888;letter-spacing:.5px;margin:10px 0 6px;text-transform:uppercase}
+.cfoto-lista{display:flex;flex-direction:column;gap:8px;padding:0 18px}
+.cfoto-lista img{width:100%;border-radius:8px;border:1.5px solid #D0DDD0;display:block}
+.cfoot{text-align:center;font-size:10px;color:#AAA;letter-spacing:.8px;margin-top:14px;border-top:1px solid #EEE;padding-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-title">VALE — Status do Gerador para Viagem</div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 Escuro</button>
+  </div>
+
+  <!-- INFORMAÇÕES DO TURNO -->
+  <div class="card">
+    <div class="card-title">📋 Informações do Turno</div>
+    <div class="field">
+      <label>Data</label>
+      <input type="date" id="dt">
+    </div>
+    <div class="field" style="padding-bottom:4px"><label>Plataforma</label></div>
+    <div class="plat-row">
+      <label class="ck"><input type="checkbox" id="p21"> P-21</label>
+      <label class="ck"><input type="checkbox" id="p22"> P-22</label>
+    </div>
+  </div>
+
+  <!-- STATUS DOS GERADORES -->
+  <div class="card">
+    <div class="card-title">⚡ Vale — Status do Gerador para Viagem</div>
+
+    <!-- QC 913 -->
+    <div class="qc-block">
+      <div class="qc-header-row">
+        <div class="qc-label">QC 913</div>
+        <div class="hor-tag">Horímetro</div>
+        <div class="hor-pair">
+          <div class="hor-field">
+            <span>G01</span>
+            <input class="hor-input" type="text" id="hor913g01" placeholder="Ex: 1234 h">
+          </div>
+          <div class="hor-field">
+            <span>G02</span>
+            <input class="hor-input" type="text" id="hor913g02" placeholder="Ex: 1234 h">
+          </div>
+        </div>
+      </div>
+      <div class="gen-row">
+        <div class="gen-name">QC 913-G01</div>
+        <div class="sel4" id="s913g01">
+          <button class="a-on" onclick="setSt('913g01','on')">LIBERADO</button>
+          <button onclick="setSt('913g01','sb')">STANDBY</button>
+          <button onclick="setSt('913g01','no')">NÃO LIGAR</button>
+          <button onclick="setSt('913g01','of')">OFICINA</button>
+        </div>
+      </div>
+      <div class="gen-row">
+        <div class="gen-name">QC 913-G02</div>
+        <div class="sel4" id="s913g02">
+          <button class="a-on" onclick="setSt('913g02','on')">LIBERADO</button>
+          <button onclick="setSt('913g02','sb')">STANDBY</button>
+          <button onclick="setSt('913g02','no')">NÃO LIGAR</button>
+          <button onclick="setSt('913g02','of')">OFICINA</button>
+        </div>
+      </div>
+      <div class="obs-row">
+        <label>Observações QC 913</label>
+        <input type="text" id="o913" placeholder="Registre observações relevantes...">
+      </div>
+    </div>
+
+    <!-- QC 914 -->
+    <div class="qc-block">
+      <div class="qc-header-row">
+        <div class="qc-label">QC 914</div>
+        <div class="hor-tag">Horímetro</div>
+        <div class="hor-pair">
+          <div class="hor-field">
+            <span>G01</span>
+            <input class="hor-input" type="text" id="hor914g01" placeholder="Ex: 1234 h">
+          </div>
+          <div class="hor-field">
+            <span>G02</span>
+            <input class="hor-input" type="text" id="hor914g02" placeholder="Ex: 1234 h">
+          </div>
+        </div>
+      </div>
+      <div class="gen-row">
+        <div class="gen-name">QC 914-G01</div>
+        <div class="sel4" id="s914g01">
+          <button class="a-on" onclick="setSt('914g01','on')">LIBERADO</button>
+          <button onclick="setSt('914g01','sb')">STANDBY</button>
+          <button onclick="setSt('914g01','no')">NÃO LIGAR</button>
+          <button onclick="setSt('914g01','of')">OFICINA</button>
+        </div>
+      </div>
+      <div class="gen-row">
+        <div class="gen-name">QC 914-G02</div>
+        <div class="sel4" id="s914g02">
+          <button class="a-on" onclick="setSt('914g02','on')">LIBERADO</button>
+          <button onclick="setSt('914g02','sb')">STANDBY</button>
+          <button onclick="setSt('914g02','no')">NÃO LIGAR</button>
+          <button onclick="setSt('914g02','of')">OFICINA</button>
+        </div>
+      </div>
+      <div class="obs-row">
+        <label>Observações QC 914</label>
+        <input type="text" id="o914" placeholder="Registre observações relevantes...">
+      </div>
+    </div>
+
+    <!-- QC 907 -->
+    <div class="qc-block">
+      <div class="qc-header-row">
+        <div class="qc-label">QC 907</div>
+        <div class="hor-tag">Horímetro</div>
+        <div class="hor-pair">
+          <div class="hor-field">
+            <span>G01</span>
+            <input class="hor-input" type="text" id="hor907g01" placeholder="Ex: 1234 h">
+          </div>
+          <div class="hor-field">
+            <span>G02</span>
+            <input class="hor-input" type="text" id="hor907g02" placeholder="Ex: 1234 h">
+          </div>
+        </div>
+      </div>
+      <div class="gen-row">
+        <div class="gen-name">QC 907-G01</div>
+        <div class="sel4" id="s907g01">
+          <button class="a-on" onclick="setSt('907g01','on')">LIBERADO</button>
+          <button onclick="setSt('907g01','sb')">STANDBY</button>
+          <button onclick="setSt('907g01','no')">NÃO LIGAR</button>
+          <button onclick="setSt('907g01','of')">OFICINA</button>
+        </div>
+      </div>
+      <div class="gen-row">
+        <div class="gen-name">QC 907-G02</div>
+        <div class="sel4" id="s907g02">
+          <button class="a-on" onclick="setSt('907g02','on')">LIBERADO</button>
+          <button onclick="setSt('907g02','sb')">STANDBY</button>
+          <button onclick="setSt('907g02','no')">NÃO LIGAR</button>
+          <button onclick="setSt('907g02','of')">OFICINA</button>
+        </div>
+      </div>
+      <div class="obs-row">
+        <label>Observações QC 907</label>
+        <input type="text" id="o907" placeholder="Registre observações relevantes...">
+      </div>
+    </div>
+  </div>
+
+  <!-- GERADOR DA VIAGEM -->
+  <div class="card">
+    <div class="card-title">🚢 Gerador da Viagem</div>
+    <div class="gen-grid">
+      <label class="gck"><input type="checkbox" id="lg907g01"> QC 907-G01</label>
+      <label class="gck"><input type="checkbox" id="lg907g02"> QC 907-G02</label>
+      <label class="gck"><input type="checkbox" id="lg913g01"> QC 913-G01</label>
+      <label class="gck"><input type="checkbox" id="lg913g02"> QC 913-G02</label>
+      <label class="gck"><input type="checkbox" id="lg914g01"> QC 914-G01</label>
+      <label class="gck"><input type="checkbox" id="lg914g02"> QC 914-G02</label>
+    </div>
+  </div>
+
+  <!-- FOTOS -->
+  <div class="card">
+    <div class="card-title">📷 Fotos de Verificação IHM</div>
+    <div class="foto-btns">
+      <div class="fbtn" onclick="document.getElementById('inpCam').click()">
+        <span class="ficon">📸</span><span>CÂMERA</span>
+        <span class="fsub">Tirar foto agora</span>
+      </div>
+      <div class="fbtn" onclick="document.getElementById('inpGal').click()">
+        <span class="ficon">🖼️</span><span>GALERIA</span>
+        <span class="fsub">Buscar na galeria</span>
+      </div>
+    </div>
+    <input id="inpCam" type="file" accept="image/*" capture="environment"
+      style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px" onchange="addFotos(this)">
+    <input id="inpGal" type="file" accept="image/*" multiple
+      style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px" onchange="addFotos(this)">
+    <div class="fcnt" id="fcnt">
+      <b id="fnum">0</b> foto(s)
+      <button class="clr" onclick="clearF()">✕ Limpar</button>
+    </div>
+    <div class="fgrid-wrap" id="fgrid">
+      <div class="femp"><div class="ei">📷</div><div>Nenhuma foto adicionada</div></div>
+    </div>
+  </div>
+
+  <!-- PRESSÃO DE COMBUSTÍVEL -->
+  <div class="card">
+    <div class="card-title">⛽ Pressão de Combustível</div>
+    <p class="pres-q">Qual a pressão de combustível <strong>inicial</strong> e <strong>final</strong> antes da entrega?</p>
+    <div class="pres-grid">
+      <div class="pf"><label>Inicial</label><input type="text" id="pres_ini" placeholder="Ex: 4,5 bar"></div>
+      <div class="pf"><label>Final</label><input type="text" id="pres_fin" placeholder="Ex: 4,2 bar"></div>
+    </div>
+  </div>
+
+  <!-- BOTÃO ENVIAR -->
+  <button class="bwa" id="bwa" onclick="enviar()">
+    <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+    GERAR CARD E ENVIAR
+  </button>
+
+</div>
+
+<!-- CARD CAPTURA -->
+<div id="card"></div>
+
+<!-- MODAL FOTO AMPLIADA -->
+<div class="modal" id="modal">
+  <button class="mc" onclick="closeM()">✕</button>
+  <img id="mimg" src="" alt="">
+  <div class="mi" id="minfo"></div>
+  <div class="mn">
+    <button onclick="navM(-1)">◀</button>
+    <button onclick="navM(1)">▶</button>
+  </div>
+</div>
+
+<div class="ld" id="ld"><div class="sp"></div><div>Gerando card...</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+document.getElementById('dt').value = new Date().toISOString().split('T')[0];
+
+// TEMA
+let dark = false;
+function toggleTheme(){
+  dark = !dark;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : '');
+  document.getElementById('themeBtn').textContent = dark ? '☀️ Claro' : '🌙 Escuro';
+}
+
+// ESTADOS
+const estados = {'913g01':'on','913g02':'on','914g01':'on','914g02':'on','907g01':'on','907g02':'on'};
+const clsMap  = {on:'a-on',sb:'a-sb',no:'a-no',of:'a-of'};
+
+function setSt(id, st){
+  estados[id] = st;
+  const grp = document.getElementById('s'+id);
+  if(!grp) return;
+  grp.querySelectorAll('button').forEach(b => b.className='');
+  const idx = {on:0,sb:1,no:2,of:3};
+  const btns = grp.querySelectorAll('button');
+  if(btns[idx[st]]) btns[idx[st]].className = clsMap[st];
+}
+
+function getStLabel(id){
+  const s = estados[id];
+  if(s==='on') return '<span class="con">✔ LIBERADO</span>';
+  if(s==='sb') return '<span class="csb">◐ STANDBY</span>';
+  if(s==='no') return '<span class="coff">⛔ NÃO LIGAR</span>';
+  return '<span class="cof2">🔧 OFICINA</span>';
+}
+
+// FOTOS
+let fotos = [], midx = 0;
+
+function addFotos(inp){
+  const files = Array.from(inp.files);
+  if(!files.length) return;
+  let n = 0;
+  files.forEach(f => {
+    const r = new FileReader();
+    r.onload = e => { fotos.push(e.target.result); n++; if(n===files.length) renderF(); };
+    r.readAsDataURL(f);
+  });
+  inp.value = '';
+}
+
+function renderF(){
+  const g = document.getElementById('fgrid');
+  const fc = document.getElementById('fcnt');
+  if(!fotos.length){
+    g.innerHTML = '<div class="femp"><div class="ei">📷</div><div>Nenhuma foto adicionada</div></div>';
+    fc.style.display = 'none'; return;
+  }
+  fc.style.display = 'flex';
+  document.getElementById('fnum').textContent = fotos.length;
+  // Fotos grandes, empilhadas
+  let h = '<div class="foto-lista">';
+  fotos.forEach((s,i) => {
+    h += `<div class="foto-item">
+      <img src="${s}" onclick="openM(${i})">
+      <button class="xb" onclick="delF(${i})">✕</button>
+      <div class="nb">Foto ${i+1}</div>
+    </div>`;
+  });
+  g.innerHTML = h + '</div>';
+}
+
+function delF(i){ fotos.splice(i,1); renderF(); }
+function clearF(){ fotos=[]; renderF(); showToast('🗑️ Fotos removidas'); }
+function openM(i){ midx=i; document.getElementById('modal').classList.add('open'); updM(); }
+function closeM(){ document.getElementById('modal').classList.remove('open'); }
+function navM(d){ midx=(midx+d+fotos.length)%fotos.length; updM(); }
+function updM(){
+  document.getElementById('mimg').src = fotos[midx];
+  document.getElementById('minfo').textContent = `Foto ${midx+1} de ${fotos.length}`;
+}
+document.getElementById('modal').addEventListener('click', function(e){ if(e.target===this) closeM(); });
+
+// GERAR CARD
+function gs(id){ return document.getElementById(id).checked; }
+function gv(id){ return document.getElementById(id).value || 'Não informado'; }
+
+function buildCard(){
+  const dt = document.getElementById('dt').value;
+  const dtFmt = dt ? new Date(dt+'T12:00:00').toLocaleDateString('pt-BR') : '-';
+  const plat = [gs('p21')?'P-21':'', gs('p22')?'P-22':''].filter(Boolean).join(', ') || 'Não informada';
+  const now  = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+  const h913g01=gv('hor913g01'), h913g02=gv('hor913g02');
+  const h914g01=gv('hor914g01'), h914g02=gv('hor914g02');
+  const h907g01=gv('hor907g01'), h907g02=gv('hor907g02');
+  const o913   = gv('o913');   const o914   = gv('o914');   const o907   = gv('o907');
+  const presIni = gv('pres_ini'); const presFin = gv('pres_fin');
+
+  const ligs = ['907g01','907g02','913g01','913g02','914g01','914g02']
+    .filter(id => gs('lg'+id))
+    .map(id => 'QC '+id.replace('g','-G').toUpperCase());
+  const tags = ligs.length
+    ? ligs.map(t=>`<span class="ctag">${t}</span>`).join('')
+    : '<span style="color:#888;font-size:12px">Nenhum selecionado</span>';
+
+  // Fotos: largura total, empilhadas
+  let fHtml = '';
+  if(fotos.length){
+    fHtml = `<div class="cft">📷 Fotos de Verificação IHM</div><div class="cfoto-lista">`;
+    fotos.forEach(s => { fHtml += `<img src="${s}">`; });
+    fHtml += '</div>';
+  }
+
+  document.getElementById('card').innerHTML = `
+    <div class="ch">⚡ PASSAGEM DE TURNO — GRUPOS GERADORES</div>
+    <div class="ch-sub">VALE S.A. — Informe Operacional</div>
+    <div class="cb">
+      <div class="crow"><span class="cl">📅 Data</span><span class="cv">${dtFmt}</span></div>
+      <div class="crow"><span class="cl">🕐 Hora</span><span class="cv">${now}</span></div>
+      <div class="crow"><span class="cl">🛢️ Plataforma</span><span class="cv">${plat}</span></div>
+      <div class="cdiv"></div>
+      <div class="cqt-warn">⛽ Pressão de Combustível</div>
+      <div class="cgr"><span>Pressão Inicial</span><span style="font-weight:700">${presIni}</span></div>
+      <div class="cgr"><span>Pressão Final</span><span style="font-weight:700">${presFin}</span></div>
+      <div class="cdiv"></div>
+      <div class="cqt"><span>QC 913</span><span class="cqt-hor">⏱ G01: ${h913g01} | G02: ${h913g02}</span></div>
+      <div class="cgr"><span>QC 913-G01</span>${getStLabel('913g01')}</div>
+      <div class="cgr"><span>QC 913-G02</span>${getStLabel('913g02')}</div>
+      <div class="cobs">📝 ${o913}</div>
+      <div class="cqt"><span>QC 914</span><span class="cqt-hor">⏱ G01: ${h914g01} | G02: ${h914g02}</span></div>
+      <div class="cgr"><span>QC 914-G01</span>${getStLabel('914g01')}</div>
+      <div class="cgr"><span>QC 914-G02</span>${getStLabel('914g02')}</div>
+      <div class="cobs">📝 ${o914}</div>
+      <div class="cqt"><span>QC 907</span><span class="cqt-hor">⏱ G01: ${h907g01} | G02: ${h907g02}</span></div>
+      <div class="cgr"><span>QC 907-G01</span>${getStLabel('907g01')}</div>
+      <div class="cgr"><span>QC 907-G02</span>${getStLabel('907g02')}</div>
+      <div class="cobs">📝 ${o907}</div>
+      <div class="cdiv"></div>
+      <div class="csec">🚢 Gerador da Viagem</div>
+      <div class="clig">${tags}</div>
+      ${fHtml}
+      <div class="cfoot">VALE S.A. — Gerado automaticamente via App de Passagem de Turno</div>
+    </div>`;
+}
+
+async function enviar(){
+  buildCard();
+  const btn = document.getElementById('bwa'), ld = document.getElementById('ld');
+  btn.classList.add('loading'); ld.classList.add('show');
+  await new Promise(r => setTimeout(r, 400));
+  try{
+    const canvas = await html2canvas(document.getElementById('card'),{
+      backgroundColor:'#FFFFFF', scale:2, useCORS:true, allowTaint:true, logging:false, imageTimeout:15000
+    });
+    ld.classList.remove('show'); btn.classList.remove('loading');
+    const imgData = canvas.toDataURL('image/png');
+    const blob = await (await fetch(imgData)).blob();
+    const file = new File([blob], 'passagem-turno-geradores.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'Passagem de Turno — Geradores Vale', text:'⚡ Passagem de Turno — Grupos Geradores Vale'});
+      showToast('✅ Compartilhado com sucesso!');
+    } else {
+      const a = document.createElement('a'); a.download='passagem-turno-geradores.png'; a.href=imgData; a.click();
+      const msg = encodeURIComponent('⚡ *PASSAGEM DE TURNO — GRUPOS GERADORES VALE*\n\n📎 Card em anexo.');
+      setTimeout(()=>window.open(`https://wa.me/?text=${msg}`,'_blank'), 800);
+      showToast('📥 Imagem baixada!\n📲 Abra o WhatsApp e anexe no grupo');
+    }
+  } catch(e){
+    ld.classList.remove('show'); btn.classList.remove('loading');
+    if(e.name !== 'AbortError') showToast('❌ Erro ao gerar. Tente novamente.');
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 4000);
+}
+</script>
+</body>
+</html>
